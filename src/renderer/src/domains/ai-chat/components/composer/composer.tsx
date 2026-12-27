@@ -23,7 +23,9 @@ function ContextChip({ record }: { record: EntityRef }): ReactElement {
   const { data } = useApi('mentions', 'resolve', [record])
   const title = data?.[0]?.state === 'live' ? data[0].title : ''
   const Icon = ENTITY_ICON[record.type]
-  const label = `Контекст: ${ENTITY_META[record.type].label}${title ? ` «${title}»` : ''}`
+  // A board goes with its cards, a card with its board: the chip says what is sent.
+  const extra = record.type === 'board' ? ' і картки' : record.type === 'card' ? ' і дошка' : ''
+  const label = `Контекст: ${ENTITY_META[record.type].label}${title ? ` «${title}»` : ''}${extra}`
   return (
     <Badge variant="soft" className="h-7 max-w-full min-w-0 gap-1.5 pr-0.5 pl-2.5" title={label}>
       <Icon aria-hidden />

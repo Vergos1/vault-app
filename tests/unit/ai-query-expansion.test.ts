@@ -316,7 +316,8 @@ describe('«Шукати в моїй базі» with the expansion', () => {
         // As FTS5 does with `"word"*`: a query word is a prefix of a word of the record.
         .filter((id) => RECORDS[id].words.some((w) => words.some((q) => w.startsWith(q))))
         .map((id) => ref(id)),
-    boards: () => []
+    boards: () => [],
+    board: () => null
   })
 
   function chat(

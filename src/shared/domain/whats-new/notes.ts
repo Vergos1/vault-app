@@ -23,6 +23,16 @@ export interface ReleaseNotes {
 
 const RECENT_RELEASE_NOTES: readonly ReleaseNotes[] = [
   {
+    version: '0.1.0-beta.119',
+    date: '2026-12-27',
+    items: [
+      {
+        title: 'ШІ бачить задачі на дошці',
+        text: 'Відкрийте дошку чи картку й спитайте в чаті ШІ, що в роботі, що застрягло або що робити далі: він бачить колонки й картки. Хрестик на «Контекст» лишає дошку поза запитом.'
+      }
+    ]
+  },
+  {
     version: '0.1.0-beta.118',
     date: '2026-12-27',
     items: [

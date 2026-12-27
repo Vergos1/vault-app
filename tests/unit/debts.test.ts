@@ -329,7 +329,12 @@ describe('debts: privacy', () => {
         save: (c) => void chats.set(c.id, c),
         remove: (id) => void chats.delete(id)
       },
-      base: registryChatBase({ registry: v.registry, search: v.search, boards: () => [] }),
+      base: registryChatBase({
+        registry: v.registry,
+        search: v.search,
+        boards: () => [],
+        board: () => null
+      }),
       actions: {} as AiActionRunner,
       changed: () => {}
     })
@@ -363,7 +368,12 @@ describe('debts: privacy', () => {
     const chat = new AiChatService({
       ai: { request },
       history: { list: () => [], get: () => null, save: () => {}, remove: () => {} },
-      base: registryChatBase({ registry: v.registry, search: v.search, boards: () => [] }),
+      base: registryChatBase({
+        registry: v.registry,
+        search: v.search,
+        boards: () => [],
+        board: () => null
+      }),
       actions: {} as AiActionRunner,
       // The model "knows" the debt's words: they still search only what AI may see.
       expander: { expand: async () => ['монобанк', 'кредитка', 'таємна'] },

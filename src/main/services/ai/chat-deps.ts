@@ -5,6 +5,7 @@ import type { EntityType } from '@shared/entity-types'
 import type { AiReply, AiRequest } from './adapter'
 import type { AiChatHistory } from './chat-store'
 import { AiActionRunner } from './actions'
+import type { ChatBoard } from './board-prompt'
 import type { ChatRecord } from './chat-prompt'
 
 /** AiService as the chat sees it: one request with its checks, limit and usage. */
@@ -36,6 +37,8 @@ export interface AiChatBase {
   record(ref: EntityRef): ChatRecord | null
   /** Live records matching the words, best first: all the words, or — `any` — one of them. */
   search(words: string[], opts: { any: boolean; limit: number }): EntityRef[]
+  /** The board of an open board or card, with its cards; null for every other record. */
+  board(ref: EntityRef): ChatBoard | null
   /** Titles of the live boards, most recent first (the model picks a board for a card by name). */
   boards(): string[]
 }

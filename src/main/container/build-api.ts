@@ -8,6 +8,7 @@ import { AiChatService } from '../services/ai/chat'
 import { AiActionRunner, type AiActionApi as AiActionRunnerApi } from '../services/ai/actions'
 import { RegistryRecordWriter } from '../services/ai/record-writer'
 import { registryChatBase } from '../services/ai/chat-base'
+import { openBoard } from '../domains/boards/open-board'
 import { QueryExpander } from '../services/ai/query-expansion'
 import { aiSafeText } from '@shared/wikilinks'
 import { AppApiFactory } from '../system/app-api'
@@ -31,7 +32,8 @@ function createAiChat(c: Container, api: AiActionRunnerApi): AiChatService {
       registry: c.registry,
       search: c.search,
       // A board named with a debt link would carry its label: the same cleaning as record text.
-      boards: () => liveBoards().map((b) => aiSafeText(b.title))
+      boards: () => liveBoards().map((b) => aiSafeText(b.title)),
+      board: (ref) => openBoard(c.boards, ref)
     }),
     actions: new AiActionRunner({
       api,

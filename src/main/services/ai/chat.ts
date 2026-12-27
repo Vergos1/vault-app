@@ -33,6 +33,7 @@ import {
   type ChatRecord
 } from './chat-prompt'
 import type { AiChatDeps } from './chat-deps'
+import { boardBlock } from './board-prompt'
 import { EXPAND_MAX, mergeRanked, synonymStem, type RankedList } from './query-expansion'
 
 /** The messages without the last question and its answer (an answer is always saved with its question). */
@@ -106,6 +107,8 @@ export class AiChatService {
       stored && retry ? { ...stored, messages: withoutLastTurn(stored.messages) } : stored
     const at = this.now()
     const record = context ? this.deps.base.record(context) : null
+    // Only with the context chip: the board goes when the person asks about what is on the screen.
+    const board = record ? this.deps.base.board(record.ref) : null
     const found = search ? await this.find(text, key) : null
     const block = found ? sourcesBlock(found) : null
     const reply = await this.deps.ai.request(
@@ -119,6 +122,7 @@ export class AiChatService {
         history: historyTurns(existing?.messages ?? []),
         prompt: chatPrompt({
           record: record ? recordBlock(record) : null,
+          board: board ? boardBlock(board, at) : null,
           sources: block?.text ?? null,
           question: text
         }),

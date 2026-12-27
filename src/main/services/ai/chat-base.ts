@@ -3,6 +3,9 @@
  * live records only, their own text only (never `indexOnly`, never an attached PDF), and nothing of a type kept from
  * AI (debts) — neither as a record nor as a link label inside another record (`registry.aiText`).
  */
+import type { EntityRef } from '@shared/domain/common'
+import { aiSafeText } from '@shared/wikilinks'
+import type { ChatBoard } from './board-prompt'
 import type { EntityRegistry } from '../../core/registry'
 import type { SearchIndex } from '../search-index'
 import type { AiChatBase } from './chat'
@@ -11,6 +14,7 @@ export function registryChatBase(deps: {
   registry: EntityRegistry
   search: SearchIndex
   boards: () => string[]
+  board: (ref: EntityRef) => ChatBoard | null
 }): AiChatBase {
   const { registry, search } = deps
   return {
@@ -27,6 +31,20 @@ export function registryChatBase(deps: {
         .slice(0, limit)
         .map((s) => ({ type: s.type, id: s.id }))
     },
-    boards: deps.boards
+    boards: deps.boards,
+    board: (ref) => {
+      const found = deps.board(ref)
+      if (!found) return null
+      // A link to a record kept from AI would carry its name inside a title.
+      return {
+        ...found,
+        title: aiSafeText(found.title),
+        columns: found.columns.map((column) => ({
+          ...column,
+          title: aiSafeText(column.title),
+          cards: column.cards.map((card) => ({ ...card, title: aiSafeText(card.title) }))
+        }))
+      }
+    }
   }
 }

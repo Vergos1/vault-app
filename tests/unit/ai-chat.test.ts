@@ -448,7 +448,8 @@ function chatSetup(answer: string): {
       v.registry
         .summarize(v.search.query({ text: words.join(' '), limit }, { any }))
         .map((s) => ({ type: s.type, id: s.id })),
-    boards: () => []
+    boards: () => [],
+    board: () => null
   }
   const history = new MemoryHistory()
   const chat = new AiChatService({
