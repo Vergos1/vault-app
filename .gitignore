@@ -1,0 +1,44 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+*.tsbuildinfo
+shots
+test-results
+playwright-report
+storybook-static
+*storybook.log
+
+# personal Claude Code settings
+.claude/settings.local.json
+
+# Claude Code: the shadcn skill is linked here from .agents/skills (junction), worktrees and locks are local
+.claude/skills/shadcn
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+.playwright-mcp
+
+# local visual baselines (tests/visual)
+.visual
+
+# Phone Worker (cloud/): wrangler dev's secrets and local state (the build is in out/phone)
+cloud/.dev.vars
+.wrangler
+
+# secrets and user data never belong in the repository
+.env
+.env.*
+*.pem
+*.pfx
+*.db
+*.vaultbak
+
+# rules for AI agents, internal plans and notes: local only
+CLAUDE.md
+.claude/
+.agents/
+skills-lock.json
+план.md
+docs/

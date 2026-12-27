@@ -1,0 +1,78 @@
+appId: dev.vault.app
+productName: Vault
+copyright: Copyright © 2026
+directories:
+  buildResources: build
+  output: dist
+# Only what runs: the build and the resources it points to (package.json and production node_modules are added by
+# electron-builder itself). A list of exclusions shipped local screenshots, Storybook and tests inside app.asar.
+files:
+  - out/**
+  # The phone app and the Worker go unpacked to resources/phone (below), not into app.asar.
+  - '!out/phone/**'
+  - resources/**
+# SQL migrations are applied at startup from resources/migrations.
+extraResources:
+  - from: src/main/db/migrations
+    to: migrations
+  # Unpacked Chrome extension (load via chrome://extensions → «Загрузить распакованное»).
+  - from: extension
+    to: extension
+  # «Телефон»: what Vault uploads to the person's Cloudflare (npm run build → out/phone).
+  - from: out/phone
+    to: phone
+asarUnpack:
+  - resources/**
+  - '**/*.node'
+# Chromium's own strings (context menus of text fields, PDF viewer, spellchecker names): only the languages of the
+# interface. Others cost ~40 MB unpacked.
+electronLanguages:
+  - uk
+  - en-US
+# Hardening the Electron binary (@electron/fuses): Vault.exe can't be turned into Node.js (ELECTRON_RUN_AS_NODE,
+# NODE_OPTIONS, --inspect), and it loads only its own app.asar with the hash checked. Nothing in Vault runs itself
+# as Node: npm checks use the system Node, the PDF text reader is a worker thread (node:worker_threads).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  grantFileProtocolExtraPrivileges: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  executableName: Vault
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+  deleteAppDataOnUninstall: false
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}.${ext}
+linux:
+  target: [AppImage]
+  category: Utility
+# better-sqlite3 v13 ships N-API prebuilds for Electron, no rebuild needed.
+npmRebuild: false
+# Auto-updates: create a GitHub repo, set owner/repo below and publish with
+#   GH_TOKEN=... npm run release:win
+# Beta builds (x.y.z-beta.N) go out as GitHub pre-releases on the "beta" channel.
+# electron-updater automatically allows pre-releases when the installed version is a beta.
+# Switch releaseType to "release" from 1.0.0 on.
+generateUpdatesFilesForAllChannels: true
+publish:
+  provider: github
+  owner: vaibcodedev
+  repo: test-electrone
+  releaseType: prerelease
+  # Betas read beta.yml (installed 0.1.0-beta.N asks for the "beta" channel). From 1.0.0: remove this line.
+  channel: beta

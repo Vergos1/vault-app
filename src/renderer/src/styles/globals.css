@@ -1,0 +1,942 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/onest';
+@import '@fontsource-variable/jetbrains-mono';
+@import './code.css';
+/* Agent skills (.agents/skills: shadcn examples) are not app code: their classes must not reach the bundle. */
+@source not '../../../../.agents';
+
+/* "Selected" state of shadcn Toggle / ToggleGroupItem. Radix Tooltip (asChild) overwrites data-state on its
+   trigger with "closed", so a Toggle inside a tooltip never matched data-[state=on]; aria-pressed survives.
+   ToggleGroup type=single under a Tooltip has only aria-checked. */
+@custom-variant on (&:is([data-state='on'], [aria-pressed='true'], [aria-checked='true']));
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Vault design tokens.
+  Sage frame + paper panels + ink cards + one lime accent (from the reference set).
+  Hierarchy is carried by radius: frame 28 → panel 24 → tile 18 → control 12 → chip full.
+*/
+/* Hover fill for clickable tiles and list rows: visible on a dark surface (surface→accent was ~2%). */
+:root {
+  --tile-hover: color-mix(in oklab, var(--surface), var(--foreground) 7%);
+  /* Edge of a clickable card under the pointer: ≥3:1 to the hovered tile and to the card around it (WCAG 1.4.11;
+     scripts/audit-contrast.mjs). At rest the card stays quiet paper (surface on card ≈1.1:1, not an affordance). */
+  --card-ring: color-mix(in oklab, var(--surface), var(--foreground) 50%);
+  /* Focus of a field (`field-ring`): the text colour at 55% over the card — neutral, not lime (one bright accent per
+     screen; lime stays for the keyboard focus of buttons and chips), ≥3:1 to card, surface, popover and frame in both
+     themes (scripts/audit-contrast.mjs). */
+  --focus-ring: color-mix(in oklab, var(--card), var(--foreground) 55%);
+}
+
+@theme inline {
+  --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-overlay-edge: var(--overlay-edge);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-focus-ring: var(--focus-ring);
+
+  /* Vault-specific */
+  --color-frame: var(--frame);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-accent: var(--ink-accent);
+  --color-lime: var(--lime);
+  --color-lime-foreground: var(--lime-foreground);
+  --color-lime-soft: var(--lime-soft);
+  --color-warn: var(--warn);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  /* Fills (dots, bars, stars): --warn/--info/--success are darkened for text and turned brown/grey as fills. */
+  --color-warn-fill: var(--chart-3);
+  --color-info-fill: var(--chart-2);
+  --color-success-fill: var(--chart-4);
+
+  --color-sidebar: var(--card);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-primary: var(--ink);
+  --color-sidebar-primary-foreground: var(--ink-foreground);
+  --color-sidebar-accent: var(--surface);
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+
+  /* Type roles (docs/design-system.md). Size only: line-height stays contextual (leading-*; 1.5 inherited).
+     12px is the floor (docs/design-system.md → Доступність): no role, and no text, is smaller. */
+  --text-meta: 0.75rem; /* 12px — timestamps, counters, legends, badges */
+  --text-caption: 0.8125rem; /* 13px — descriptions, hints, secondary lines */
+  --text-body: 0.875rem; /* 14px — body, list titles, buttons, card titles */
+  --text-lead: 1rem; /* 16px — emphasized titles inside panels */
+  --text-heading: 1.1875rem; /* 19px — headings inside cards/panels, column and section titles */
+  --text-heading--line-height: 1.25;
+  --text-stat-sm: 1.375rem; /* 22px — small stat numbers */
+  --text-headline: 1.75rem; /* 28px — record and hero headlines, big card numbers */
+  --text-headline--line-height: 1.1;
+  --text-headline--letter-spacing: -0.03em;
+  --text-stat: 2.125rem; /* 34px — stat tiles */
+  --text-display: 3.25rem;
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.045em;
+  --text-title: 2.25rem;
+  --text-title--line-height: 1;
+  --text-title--letter-spacing: -0.035em;
+
+  /* Motion (docs/design-system.md → Движение): one soft ease-out, short durations, nothing bounces.
+     Our fade-in keyframe is `fade-up`, never `enter`/`exit`: those names belong to tw-animate-css, and
+     overriding them dropped zoom-in/slide-in from every shadcn overlay (a sheet faded in on the spot). */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-enter: fade-up 0.22s var(--ease-soft) backwards;
+  --animate-page: page 0.18s var(--ease-soft) backwards;
+  /* A skeleton that waited out its delay comes in softly (lib/motion/skeleton-timing.ts); a lone bar's pulse
+     starts after the fade, or the pulse would override it (both animate opacity). */
+  --animate-skeleton-in: page 0.14s var(--ease-soft) backwards;
+  --animate-skeleton-pulse-in:
+    page 0.14s var(--ease-soft) backwards, pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 0.14s infinite;
+  --animate-pane: pane 0.22s var(--ease-soft) backwards;
+  /* Closing the record pane (Esc, ✕): the reverse of `pane`, a little faster; forwards keeps it hidden until unmount. */
+  --animate-pane-out: pane-out 0.16s var(--ease-soft) forwards;
+
+  --animate-leave: leave 0.22s var(--ease-soft) forwards;
+  --animate-trash-bump: trash-bump 0.35s var(--ease-soft);
+
+  @keyframes leave {
+    to {
+      opacity: 0;
+      transform: translateX(-10px) scale(0.97);
+    }
+  }
+  @keyframes trash-bump {
+    0% {
+      transform: none;
+    }
+    40% {
+      transform: scale(1.15);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes page {
+    /* Fade only: moving the whole page on every route change read as a jump. */
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pane {
+    from {
+      opacity: 0;
+      transform: translateX(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pane-out {
+    to {
+      opacity: 0;
+      transform: translateX(6px);
+    }
+  }
+}
+
+:root {
+  --radius: 14px;
+  --frame: #d8dcd2;
+  --background: #d8dcd2;
+  --foreground: #14160f;
+  --card: #f7f8f4;
+  --card-foreground: #14160f;
+  --surface: #eceee7;
+  --popover: #fbfcf8;
+  --popover-foreground: #14160f;
+  --primary: #14160f;
+  --primary-foreground: #f2f4ec;
+  --secondary: #eceee7;
+  --secondary-foreground: #14160f;
+  --muted: #eceee7;
+  --muted-foreground: #55594c;
+  --accent: #e4e7de;
+  --accent-foreground: #14160f;
+  /* Status colours are text colours: ≥4.5:1 to surface (bright hues live in chart-*). */
+  --destructive: #a9222d;
+  --destructive-foreground: #ffffff;
+  --border: rgb(20 22 15 / 0.09);
+  /* Edge of popovers, menus and select lists: the line between them and the cards they open over. */
+  --overlay-edge: var(--border);
+  --input: rgb(20 22 15 / 0.2);
+  /* Focus ring: ≥3:1 to surface, card and the lime chip (the old #9bbb12 was 1.9:1). */
+  --ring: #55700a;
+
+  --ink: #14160f;
+  --ink-foreground: #eef1e6;
+  --ink-muted: #a7ad9f;
+  /* Accent used ON ink surfaces: lime on dark ink (light theme), deep olive on light ink (dark theme). */
+  --ink-accent: #d4f542;
+  /* Single-series chart marks — validated ≥3:1 against --surface (dataviz validator). */
+  --chart-bar: #6b8c00;
+  /* Chart palette, validated with the dataviz validator (≥3:1 vs surface, CVD ΔE ≥ 28). */
+  --chart-1: #6b8c00;
+  --chart-2: #6f7ff0;
+  --chart-3: #b45309;
+  --chart-4: #3d9a4f;
+  /* Neutral grey of the other slots (MiniBars): #8f9587 gave 2.6:1 on surface (under the 3:1 of a mark) and sat
+     too close to chart-1 (ΔE 13 < 15) for «this week vs the rest». */
+  --chart-5: #63685d;
+  --lime: #d4f542;
+  --lime-foreground: #14160f;
+  --lime-soft: #eef8c4;
+  --warn: #7a4b00;
+  --info: #424bad;
+  --success: #21612e;
+}
+
+.dark {
+  /* Neutral graphite (no green cast), lifted surfaces so panels read as layers, lime stays the only colour. */
+  --frame: #0e0f11;
+  --background: #0e0f11;
+  --foreground: #f3f4f1;
+  --card: #18191c;
+  --card-foreground: #f3f4f1;
+  --surface: #232428;
+  --popover: #202125;
+  --popover-foreground: #f3f4f1;
+  --primary: #d4f542;
+  --primary-foreground: #14160f;
+  --secondary: #2a2b30;
+  --secondary-foreground: #f3f4f1;
+  --muted: #2a2b30;
+  --muted-foreground: #b2b4ba;
+  --accent: #2d2e33;
+  --accent-foreground: #f3f4f1;
+  --destructive: #ff787c;
+  /* White on the bright dark-theme red was 3:1; ink text gives ≈6:1. */
+  --destructive-foreground: #14160f;
+  --border: rgb(255 255 255 / 0.08);
+  /* A filter's popover over a card two steps darker: at 8% its edge all but vanished. */
+  --overlay-edge: rgb(255 255 255 / 0.16);
+  --input: rgb(255 255 255 / 0.2);
+  --ring: #d4f542;
+
+  --ink: #f3f4f1;
+  --ink-foreground: #16171a;
+  --ink-muted: #55585f;
+  --ink-accent: #4b6300;
+  --chart-bar: #84a20e;
+  --chart-1: #84a20e;
+  --chart-2: #6f7ff0;
+  --chart-3: #f5a524;
+  --chart-4: #5cc46f;
+  --chart-5: #6d7168;
+  --lime: #d8f74a;
+  --lime-foreground: #14160f;
+  --lime-soft: #2f3517;
+  --warn: #ffb547;
+  --info: #9aa6ff;
+  --success: #6fdc84;
+}
+
+/* «Тестовий режим»: a warm sand frame instead of sage, so the test Vault never passes for the real one.
+   Light: foreground 13.25:1, muted 4.56:1 on it — do not darken without recounting. After `.dark` on purpose. */
+:root[data-profile='sandbox'] {
+  --frame: #e6dbc0;
+  --background: #e6dbc0;
+}
+:root.dark[data-profile='sandbox'] {
+  --frame: #120e06;
+  --background: #120e06;
+}
+
+/* Children appear one after another (cards in a grid, tiles on an overview). sibling-index() is native in
+   Chromium 138+, so no JS; the delay is capped so long grids don't wait. */
+@utility stagger {
+  & > * {
+    /* backwards: affects only the start, so transforms (dnd-kit, hover, active) stay free afterwards. */
+    animation: fade-up 0.24s var(--ease-soft) backwards;
+    animation-delay: calc(min(sibling-index() - 1, 8) * 25ms);
+  }
+}
+
+/* Clickable tile (card that opens something): the hover must be visible on a dark surface, where
+   surface→accent was ~2% lighter. Lighter fill + inset hairline (inset: never clipped by scrolling grids). */
+@utility tile {
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color 0.15s var(--ease-soft),
+    box-shadow 0.15s var(--ease-soft);
+  &:hover {
+    background-color: var(--tile-hover);
+    box-shadow: inset 0 0 0 1px var(--card-ring);
+  }
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--ring);
+  }
+}
+
+/* Focus of a field (Input, Textarea, InputGroup, a trigger that looks like a field, an editor's frame): a 2px ring
+   INSIDE the box — an outline with a negative offset drawn over the border — in the neutral --focus-ring, red on an
+   invalid field. Inside, so no list, pane, dialog or `overflow-clip` row cuts it and no padding is kept around a field
+   for it; an outline, so forced colours keep it. Always with a state (docs/design-system.md §2 «Фокус»):
+   `focus-visible:field-ring` on the control, `has-[…:focus-visible]:field-ring` on a group, `focus-within:field-ring`
+   on an editor. A control inside a box that draws the ring itself (InputGroupInput, a card's composer) takes
+   `field-ring-none`. */
+@property --field-ring-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2px;
+}
+@utility field-ring {
+  outline: var(--field-ring-width) solid var(--focus-ring);
+  outline-offset: calc(var(--field-ring-width) * -1);
+  &:is([aria-invalid='true'], :has([aria-invalid='true'])) {
+    outline-color: var(--destructive);
+  }
+}
+@utility field-ring-none {
+  --field-ring-width: 0px;
+}
+
+/* A sideways scroller says it has more: its content fades out at the edge it can still scroll to (a scroll-driven
+   mask; nothing when the content fits). The scrollbar stays hidden at rest, so a table cut at 960 with the chat
+   open looked complete. Registered properties: unregistered ones don't interpolate and the fade would jump. */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@utility scroll-fade-x {
+  --fade-size: 2.5rem;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+  animation:
+    fade-x-start linear both,
+    fade-x-end linear both;
+  /* The build expands the shorthand with `0s`: a zero duration on a scroll timeline sits at its end (the start
+     edge faded before any scrolling). auto spreads it over the range. */
+  animation-duration: auto;
+  animation-timeline: scroll(self inline);
+  animation-range:
+    0 var(--fade-size),
+    calc(100% - var(--fade-size)) 100%;
+  /* Focused cells stop outside the fades. */
+  scroll-padding-inline: var(--fade-size);
+}
+@keyframes fade-x-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+@keyframes fade-x-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
+/* Text under a label starts at the top of its capitals: the font's own space above the first line (half-leading +
+   ascender) is cut, so label → value reads the same for any size and line height (docs/design-system.md §8
+   «Підпис → значення»). Only on a block of text: an inline box in the first line (a button, a picture) would rise
+   above the cut into the label. */
+@utility trim-cap {
+  text-box: trim-start cap alphabetic;
+}
+/* The same start for one line in a box that clips (truncate, <input>): the box is not cut — a trimmed box would cut
+   «Й», «Ї» and the ascenders above the capitals — it is raised by the space over the capitals instead: half the
+   line minus Onest's ascender over the capitals ((0.97 + 0.31) / 2 − (0.97 − 0.71) = 0.38em). */
+@utility lift-cap {
+  margin-top: calc(0.38em - 0.5lh);
+}
+
+/* Display type: tight tracking, medium weight — headlines carry the personality. */
+@utility font-display {
+  font-weight: 520;
+  letter-spacing: -0.04em;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: var(--text-body);
+    font-feature-settings: 'ss01', 'cv11';
+    overflow: hidden;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable],
+  .selectable,
+  .cm-editor,
+  .prose-vault {
+    user-select: text;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--lime) 70%, transparent);
+    color: var(--lime-foreground);
+  }
+  /* Tailwind v4 dropped pointer cursors on buttons — every clickable thing gets one back. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  [role='option'],
+  [role='menuitem'],
+  [role='menuitemcheckbox'],
+  [role='menuitemradio'],
+  [role='checkbox'],
+  [role='radio'],
+  [role='switch'],
+  [role='slider'],
+  [data-slot='select-trigger'],
+  [data-slot='toggle'],
+  [data-slot='toggle-group-item'],
+  a[href],
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    /* Brought into view from the keyboard (useKeyboardFocus) with its ring: by the bottom of a page the ring was
+       cut off. */
+    scroll-margin: 0.5rem;
+  }
+  /* Windows high contrast (forced colours) removes box-shadow, and most focus rings here are box-shadow rings
+     (`ring-*` beside `outline-none`): the focus would vanish. There every focused control gets a real outline. */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-style: solid !important;
+      outline-width: 2px !important;
+      outline-color: Highlight !important;
+    }
+    /* Colour dots (tags, priorities, stages, languages, event colours) are empty round spans with a background,
+       which forced colours paint over: they keep their own colour (it is the information) with an outline in the
+       text colour, so even a light dot reads on the system background. */
+    span.rounded-full:empty {
+      forced-color-adjust: none;
+      outline: 1px solid CanvasText;
+    }
+  }
+  /* Thin overlay-style scrollbar: invisible at rest (a bar on every panel that could scroll read as clutter),
+     shown while the area scrolls (`data-scrolling`, lib/scroll-activity.ts) and while the thumb is under the
+     pointer or grabbed. The lane stays (classic scrollbars take it anyway), only the thumb fades. */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 99px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+    min-height: 32px;
+  }
+  [data-scrolling]::-webkit-scrollbar-thumb,
+  [data-hovered]::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--foreground) 20%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in oklab, var(--foreground) 34%, transparent);
+  }
+  /* The lane stops short of the rounded corners (28px page panel, 24px sheet): the thumb ran into the curve
+     and was cut off at the bottom. 14px clears a 28px radius at the lane's middle. */
+  ::-webkit-scrollbar-track:vertical {
+    margin-block: 14px;
+  }
+  ::-webkit-scrollbar-track:horizontal {
+    margin-inline: 14px;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* Clamped previews must be able to wrap a long unbroken word, otherwise the ellipsis never appears. */
+  [class*='line-clamp-'] {
+    overflow-wrap: anywhere;
+  }
+  /* Reserve the scrollbar lane in every vertical scroll area, so content doesn't jump when a scrollbar
+     appears or disappears (e.g. a sheet whose content grows). Matches Tailwind's overflow classes. */
+  [class*='overflow-y-auto'],
+  [class*='overflow-auto'],
+  [data-slot='sheet-content'] {
+    scrollbar-gutter: stable;
+  }
+  /* Menus and lists of choices are sized to their items: the reserved lane read as a wider padding on the right
+     and cut the separators short. */
+  [data-slot='context-menu-content'],
+  [data-slot='context-menu-sub-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='select-content'],
+  [data-slot='popover-content'] {
+    scrollbar-gutter: auto;
+  }
+  /* A menu or popover cut by a short window must say there is more: its thumb stays visible (it exists only while the
+     content overflows). Hidden-until-scrolled looked like the last item was the end — «У кошик» was out of sight. */
+  [data-slot='context-menu-content']::-webkit-scrollbar-thumb,
+  [data-slot='context-menu-sub-content']::-webkit-scrollbar-thumb,
+  [data-slot='dropdown-menu-content']::-webkit-scrollbar-thumb,
+  [data-slot='dropdown-menu-sub-content']::-webkit-scrollbar-thumb,
+  [data-slot='popover-content']::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklab, var(--foreground) 28%, transparent);
+  }
+  /* A page body holding master-detail panels never scrolls itself (the list and the pane do): a reserved
+     lane there pushed the pane's right edge ~16px left of the header. The same for a page body whose list scrolls
+     itself (a VirtualGrid / VirtualList right in PageBody): two lanes put its right edge 16px from the header's,
+     8px further than every other list. */
+  [class*='overflow-y-auto']:has(
+    > [data-slot='resizable-panel-group'],
+    > [class*='overflow-y-auto']
+  ) {
+    scrollbar-gutter: auto;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  /* Same-document view transitions (lib/view-transition.ts): the house easing, a short blend — moved elements
+     glide, the rest cross-fades only where it changed. */
+  ::view-transition-group(*) {
+    animation-duration: 0.26s;
+    animation-timing-function: var(--ease-soft);
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.18s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Not the startup note (index.html): its 1.4s delay is a wait, not motion — zeroed, the text flashed on
+       every quick start. Its own reduced-motion rule shows it at once after the wait, without the fade.
+       Not a scroll-driven fade (scroll-fade-x) either: it follows the scroll position, it is no motion, and a
+       0.01ms duration on a scroll timeline left it at its end — the start edge faded before any scrolling. */
+    *:not(#splash .note, .scroll-fade-x),
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      /* One pass: an endless 0.01ms loop (animate-pulse, animate-spin) froze on a random frame (a skeleton at
+         half opacity, a spinner at a random angle) and could flicker from frame to frame. */
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      /* Delays too (stagger, inline row cascades with fill-mode backwards), or tiles still pop in one by one. */
+      animation-delay: 0s !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Window drag regions (custom title bar). */
+  .drag {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  /* Main content panel sitting on the sage frame. */
+  .panel {
+    @apply bg-card text-card-foreground rounded-3xl;
+  }
+
+  /* The page header's hairline (PageHeader): only while rows go under the header — the list scrolled from its top
+     (data-list-scrolled on the page's scroll area, use-list-scrolled-mark.ts) or, while the page scrolls as one,
+     the header stuck with its filter row on top (use-page-stick.ts). The page's top at rest has no line. */
+  [data-slot='page-header-edge'] {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--border);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms var(--ease-soft);
+  }
+  [data-list-scrolled]
+    [data-slot='page-header']:not([data-sticky])
+    > [data-slot='page-header-edge'] {
+    opacity: 1;
+  }
+  [data-slot='page-header'][data-sticky] {
+    container: page-header / scroll-state;
+  }
+  @container page-header scroll-state(stuck: top) {
+    [data-slot='page-header-edge'] {
+      opacity: 1;
+    }
+  }
+
+  /*
+    Notched card (signature element): a top-right cut-out in the frame colour with
+    inverted corners, where round action buttons sit. Works on any solid background.
+  */
+  .notch-card {
+    position: relative;
+    border-radius: var(--radius-3xl);
+  }
+  .notch {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    gap: 6px;
+    padding: 0 0 8px 8px;
+    background: var(--notch-bg, var(--frame));
+    border-bottom-left-radius: 22px;
+  }
+  .notch::before,
+  .notch::after {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    background: radial-gradient(
+      circle at 0 100%,
+      transparent 21.5px,
+      var(--notch-bg, var(--frame)) 22px
+    );
+  }
+  .notch::before {
+    top: 0;
+    left: -22px;
+  }
+  .notch::after {
+    right: 0;
+    bottom: -22px;
+  }
+
+  /* Markdown */
+  .prose-vault {
+    @apply text-lead leading-relaxed;
+  }
+  .prose-vault > * + * {
+    margin-top: 0.7em;
+  }
+  /* Running text is read at about 75 characters a line (wide screens gave 140); tables, code blocks and pictures
+     keep the full width. */
+  .prose-vault > :is(p:not(:has(img)), h1, h2, h3, h4, h5, h6, ul, ol, blockquote) {
+    max-width: 75ch;
+  }
+  .prose-vault h1 {
+    @apply font-display text-headline;
+  }
+  .prose-vault h2 {
+    @apply font-display mt-6 text-heading;
+  }
+  .prose-vault h3 {
+    @apply mt-4 text-lead font-semibold;
+  }
+  /* The first block of a text has no space above it: its label («Вміст») stood far from a leading heading. */
+  .prose-vault > :first-child {
+    margin-top: 0;
+  }
+  /* Under a label (MarkdownField: read in a record, «Перегляд» while editing) the first line of text starts at its
+     capitals, a heading too: «Вміст» → «Деталі» reads like «Коротко» → its text. A code block, a table or a picture
+     keep their own box, which is the edge. */
+  :is([data-has-content], [data-md-preview])
+    .prose-vault
+    > :first-child:is(p:not(:has(img, button)), h1, h2, h3, h4, h5, h6, ul, ol, blockquote) {
+    text-box: trim-start cap alphabetic;
+  }
+  .prose-vault a {
+    @apply underline decoration-[color-mix(in_oklab,var(--foreground)_30%,transparent)] underline-offset-3 hover:decoration-current;
+  }
+  .prose-vault ul {
+    @apply list-disc pl-5;
+  }
+  .prose-vault ol {
+    @apply list-decimal pl-5;
+  }
+  .prose-vault li + li {
+    margin-top: 0.25em;
+  }
+  .prose-vault blockquote {
+    @apply border-l-2 border-lime pl-4 text-muted-foreground;
+  }
+  .prose-vault :not(pre) > code {
+    @apply rounded-md bg-surface px-1.5 py-0.5 font-mono text-[0.86em];
+  }
+  /* Code wraps like the editor (lineWrapping): a long line or an unbroken string never scrolls the text sideways. */
+  .prose-vault pre {
+    @apply rounded-xl p-4 font-mono text-caption leading-relaxed whitespace-pre-wrap wrap-anywhere;
+    background: var(--code-bg);
+    color: var(--code-fg);
+  }
+  .prose-vault table {
+    @apply w-full border-collapse text-body;
+  }
+  .prose-vault th,
+  .prose-vault td {
+    @apply border border-border px-3 py-1.5 text-left;
+  }
+  .prose-vault hr {
+    @apply border-border;
+  }
+  .prose-vault input[type='checkbox'] {
+    @apply mr-1.5 accent-[var(--lime)];
+  }
+}
+
+/* A record with nothing but its title, while reading: say what to do instead of a blank pane. Content =
+   rendered markdown, a filled field value, code, an image. */
+[data-empty-hint] {
+  display: none;
+}
+[data-detail-mode='view']
+  [data-detail-body]:not(:has([data-has-content], [data-view]:not([data-empty]), .cm-editor, img))
+  > [data-empty-hint] {
+  display: block;
+}
+
+/* MasterDetail on a narrow page (components/layouts/master-detail): the open record covers the whole Page. Once it
+   has come in (the delay = the pane's 0.22s entry), what it covers leaves the tab order and the accessibility tree,
+   so Tab and «/» don't land on hidden controls; on close the mark goes and it is back at once, under the fading pane.
+   Marked by coverPage (master-detail/cover-page.ts), not by :has(): those rules made every DOM change anywhere restyle
+   the whole page. */
+[data-covered] {
+  visibility: hidden;
+  transition: visibility 0s 0.22s;
+}
+
+/* Focus on an ink card: --ring is 1.1:1 on the dark-theme ink, ink-accent is 6:1 (14:1 in light). Set on the
+   focused element itself, not on the ink card: the card's own outer ring sits on --card, where ink-accent fails. */
+.bg-ink :focus-visible {
+  --ring: var(--ink-accent);
+}
+
+/* Unlayered on purpose: these must beat Tailwind utilities (display/padding) inside fields. */
+/* ── Record view mode (DetailPane data-detail-mode="view"): read, don't edit ── */
+/* Empty fields disappear instead of showing empty boxes. */
+[data-detail-mode='view']
+  [data-slot='field']:has([data-empty]):not(
+    :has(
+      [data-slot='input']:not([data-empty]),
+      [data-slot='textarea']:not([data-empty]),
+      [data-view]:not([data-empty]),
+      [data-has-content]
+    )
+  ),
+[data-detail-mode='view']
+  [data-slot='field']:has([data-slot='toggle-group']):not(
+    :has(
+      [data-slot='toggle-group-item']:is(
+        [data-state='on'],
+        [aria-checked='true'],
+        [aria-pressed='true']
+      )
+    )
+  ),
+[data-detail-mode='view'] [data-slot='field']:has([data-slot='select-trigger'][data-placeholder]) {
+  display: none;
+}
+[data-detail-mode='view'] [data-slot='input-group'] {
+  background: transparent;
+  box-shadow: none;
+}
+/* Label → value while reading (docs/design-system.md §8 «Підпис → значення»): the value under a field's label starts
+   at the top of its capitals, 8px under the label's box, like the frame of the control while editing. Text values
+   (Textarea, DatePicker, NumberInput, Combobox — `data-view`, a plain span) trim their first line (`trim-cap`);
+   one clipped line — an <input> (it ignores text-box), LinkInput's «…», the chosen option of a Select — is raised
+   by the same amount (`lift-cap`). */
+[data-detail-mode='view']
+  [data-slot='field']
+  > :is([data-view], span, p):not([data-slot='input'], .truncate, :has([data-slot='badge'])) {
+  text-box: trim-start cap alphabetic;
+}
+[data-detail-mode='view']
+  [data-slot='field']
+  > :is([data-slot='input'][data-view], .truncate[data-view]),
+[data-detail-mode='view']
+  [data-slot='field']
+  > [data-slot='select-trigger']:is(:disabled, [data-disabled])
+  > [data-slot='select-value']:not(:has([data-slot='badge'])) {
+  margin-top: calc(0.38em - 0.5lh);
+}
+/* A value that is a badge starts at the badge's edge: on a line of its own it stood ~7px lower. */
+[data-detail-mode='view'] [data-slot='field'] > [data-view]:has(> [data-slot='badge']) {
+  display: flex;
+  align-items: flex-start;
+}
+/* Text right under a section title («Платформа» → «Без платформи»; the hint under «Зв’язки»). */
+:is([data-slot='section-label'], [data-slot='section-header']) + :is(p, [data-view]) {
+  text-box: trim-start cap alphabetic;
+}
+/* «Контакти» → InfoList: a grid of rows, so the first row is raised instead (lift-cap). */
+:is([data-slot='section-label'], [data-slot='section-header']) + dl {
+  margin-top: calc(0.38em - 0.5lh);
+}
+/* Choice controls show only the chosen value and can't be changed. */
+[data-detail-mode='view']
+  [data-slot='toggle-group-item']:not(
+    [data-state='on'],
+    [aria-checked='true'],
+    [aria-pressed='true']
+  ),
+[data-detail-mode='view'] [data-edit-only] {
+  display: none;
+}
+/* One accent while editing (explicit save; an `auto` record has no «Зберегти»): «Зберегти» stays lime, the
+   record's other lime buttons and the page header's lime button («+ Нотатка») step back to a neutral tint (N still clicks it;
+   body[data-record-editing] — useEditingMark, not a costly body:has()). A tint, not var(--surface): inline forms
+   sit in bg-surface cards, where a surface fill read as grey text. */
+[data-detail-mode='edit']:not([data-save-model='auto'])
+  [data-slot='button'][data-variant='lime']:not([data-save], :disabled),
+.dark
+  [data-detail-mode='edit']:not([data-save-model='auto'])
+  [data-slot='button'][data-variant='default']:not([data-save], :disabled),
+body[data-record-editing]
+  [data-slot='page-header']
+  [data-slot='button'][data-variant='lime']:not([data-save], :disabled),
+.dark
+  body[data-record-editing]
+  [data-slot='page-header']
+  [data-slot='button'][data-variant='default']:not([data-save], :disabled) {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  color: var(--foreground);
+}
+[data-detail-mode='edit']:not([data-save-model='auto'])
+  [data-slot='button'][data-variant='lime']:not([data-save], :disabled):hover,
+.dark
+  [data-detail-mode='edit']:not([data-save-model='auto'])
+  [data-slot='button'][data-variant='default']:not([data-save], :disabled):hover,
+body[data-record-editing]
+  [data-slot='page-header']
+  [data-slot='button'][data-variant='lime']:not([data-save], :disabled):hover,
+.dark
+  body[data-record-editing]
+  [data-slot='page-header']
+  [data-slot='button'][data-variant='default']:not([data-save], :disabled):hover {
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+/* A chip inside a record is the field's value, not a screen filter: neutral, never lime. The hairline sets the
+   chosen value apart from a hovered neighbour (both used to be foreground 10%); the focus ring goes back to
+   --ring, since the chip's own lime-foreground ring would be dark on dark here. */
+[data-detail-mode]
+  [data-slot='toggle-group'][data-variant='chip']
+  [data-slot='toggle-group-item']:is(
+    [data-state='on'],
+    [aria-checked='true'],
+    [aria-pressed='true']
+  ) {
+  background: color-mix(in oklab, var(--foreground) 14%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+  outline: 1.5px solid color-mix(in oklab, var(--foreground) 55%, transparent);
+  outline-offset: -1.5px;
+  --tw-ring-color: var(--ring);
+}
+/* Choice controls in view mode are disabled by the primitives (useReadOnly), so neither the mouse nor the
+   keyboard changes them; here they only lose the dimming and the field chrome. A quick action that stays live
+   while reading (status in a header) sits in EditableScope, is not disabled and keeps the look of a field.
+   Checkbox is not here on purpose: it marks progress (pre-bid checks, subtasks) and works while reading. */
+[data-detail-mode='view']
+  :is(
+    [data-slot='select-trigger'],
+    [data-slot='switch'],
+    [data-slot='toggle-group-item'],
+    [data-slot='radio-group-item'],
+    [data-slot='slider']
+  ):is(:disabled, [data-disabled]),
+[data-detail-mode='view']
+  :is([data-slot='switch'], [data-slot='radio-group-item']):disabled
+  ~ [data-slot='label'] {
+  opacity: 1;
+  cursor: default;
+}
+[data-detail-mode='view'] [data-slot='select-trigger']:is(:disabled, [data-disabled]) {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0;
+  box-shadow: none;
+  /* Level with the label, as Combobox and DatePicker: h-9 + py-2 centred the value ~10px lower. */
+  height: auto;
+  min-height: 0;
+  padding-block: 0;
+}
+[data-detail-mode='view']
+  [data-slot='select-trigger']:is(:disabled, [data-disabled])
+  > svg:last-child {
+  display: none;
+}
+[data-detail-mode='view'] [data-slot='toggle-group'][data-variant='segment'] {
+  background: transparent;
+  padding: 0;
+}
+[data-detail-mode='view'] [data-slot='toggle-group'] {
+  width: fit-content;
+}
+[data-detail-mode='view'] [data-slot='toggle-group-item'] {
+  flex: none;
+}
+/* A switch of what is shown, not a value of the record (a template's text versions): it works while reading. It sits
+   in EditableScope (not disabled) inside [data-view-live]; here it gets back its own look and every option. */
+[data-detail-mode='view']
+  [data-view-live]
+  :is([data-slot='toggle-group'], [data-slot='toggle-group-item']) {
+  display: revert-layer;
+  background: revert-layer;
+  padding: revert-layer;
+  width: revert-layer;
+  flex: revert-layer;
+}

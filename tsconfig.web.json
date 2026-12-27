@@ -1,0 +1,26 @@
+{
+  "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
+  "include": [
+    "src/renderer/src/**/*",
+    ".storybook/preview.tsx",
+    ".storybook/mock-api.ts",
+    ".storybook/with-app-providers.tsx",
+    "src/renderer/src/**/*.tsx",
+    "src/renderer/preview/**/*",
+    "src/preload/*.d.ts",
+    "src/shared/**/*",
+    "src/mobile/**/*.ts",
+    "src/mobile/**/*.tsx"
+  ],
+  "compilerOptions": {
+    "composite": true,
+    "jsx": "react-jsx",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "types": ["node", "vite/client"],
+    "paths": {
+      "@/*": ["./src/renderer/src/*"],
+      "@shared/*": ["./src/shared/*"]
+    }
+  }
+}

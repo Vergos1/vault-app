@@ -1,0 +1,110 @@
+import type { ReactElement } from 'react'
+import { WEEKDAYS, type RegularPeriod } from '@shared/domain/finance'
+import { Field } from '@/components/common/form/field'
+import { DayOfMonthField } from '@/components/common/form/day-of-month-field'
+import { Choice } from '@/components/common/form/choice'
+import { DatePicker } from '@/components/common/form/date-picker'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
+import { EVERY_WEEKS_OPTIONS, WEEKDAY_OPTIONS } from '../../../model/options'
+import { FieldRow } from '@/components/common/form/field-row'
+
+export interface RegularScheduleValue {
+  period: RegularPeriod
+  day: number | null
+  weekday: number
+  everyWeeks: number
+  weekdaysOnly: boolean
+  startedAt: number | null
+}
+
+/**
+ * When a regular income comes, by its period: a day of month, a weekday (every 1–4 weeks), or every day (Mon–Fri only
+ * if asked); and the day it is expected from. Every 2+ weeks are counted from that day.
+ */
+export function RegularScheduleFields({
+  id,
+  value: v,
+  onChange
+}: {
+  id: string
+  value: RegularScheduleValue
+  onChange: (patch: Partial<RegularScheduleValue>) => void
+}): ReactElement {
+  const weekday = WEEKDAYS.find((w) => w.value === v.weekday)?.label.toLowerCase() ?? ''
+  const start = (
+    <Field
+      label="Починаючи з"
+      htmlFor={`${id}-start`}
+      hint={
+        v.period === 'week' && v.everyWeeks > 1
+          ? `Від цієї дати рахуються тижні: перша виплата — найближчий ${weekday}.`
+          : undefined
+      }
+    >
+      <DatePicker
+        id={`${id}-start`}
+        value={v.startedAt}
+        onChange={(startedAt) => onChange({ startedAt })}
+        placeholder="Від початку"
+      />
+    </Field>
+  )
+  if (v.period === 'month')
+    return (
+      <FieldRow>
+        <Field
+          label="День надходження"
+          htmlFor={`${id}-day`}
+          error={v.day === null ? 'Вкажіть день місяця' : undefined}
+        >
+          <DayOfMonthField
+            id={`${id}-day`}
+            value={v.day}
+            onChange={(day) => onChange({ day })}
+            invalid={v.day === null}
+          />
+        </Field>
+        {start}
+      </FieldRow>
+    )
+  if (v.period === 'week')
+    return (
+      <>
+        <FieldRow>
+          <Field label="День тижня" htmlFor={`${id}-weekday`}>
+            <Choice
+              id={`${id}-weekday`}
+              value={String(v.weekday)}
+              onChange={(w) => w !== null && onChange({ weekday: Number(w) })}
+              options={WEEKDAY_OPTIONS}
+            />
+          </Field>
+          <Field label="Як часто" htmlFor={`${id}-every`}>
+            <Choice
+              id={`${id}-every`}
+              value={String(v.everyWeeks)}
+              onChange={(n) => n !== null && onChange({ everyWeeks: Number(n) })}
+              options={EVERY_WEEKS_OPTIONS}
+            />
+          </Field>
+        </FieldRow>
+        {start}
+      </>
+    )
+  return (
+    <>
+      {start}
+      <div className="flex items-center gap-3">
+        <Switch
+          id={`${id}-weekdays`}
+          checked={v.weekdaysOnly}
+          onCheckedChange={(weekdaysOnly) => onChange({ weekdaysOnly })}
+        />
+        <Label htmlFor={`${id}-weekdays`} className="text-body text-foreground">
+          Лише будні (пн–пт)
+        </Label>
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,65 @@
+import { toast } from 'sonner'
+import { ExternalLink, FolderOpen, ImageIcon, Trash2 } from 'lucide-react'
+import type { Attachment } from '@shared/domain/system'
+import { api } from '@/api/client'
+import { useApiMutation } from '@/api/query'
+import { reportError } from '@/api/errors'
+import { openAttachment, revealAttachment } from '@/lib/platform/files'
+import { defineRecordMenu } from './model'
+
+/** open / reveal / copy fail when the file was moved or deleted outside the app: say so. */
+function fileAction(action: () => Promise<unknown>, failed: string, source: string): () => void {
+  return () =>
+    void action().catch((e) => {
+      toast.error(failed)
+      reportError(e, source)
+    })
+}
+
+/**
+ * A file in «Файли» of a record: the row's own actions. Deleting takes it off the disk (no trash), so it asks
+ * first — and only while the record is being edited (`canDelete`), as the row's button.
+ */
+export const attachmentMenu = defineRecordMenu<Attachment, { canDelete: boolean }>({
+  title: (f) => f.originalName,
+  useGroups(f, { canDelete }) {
+    const remove = useApiMutation('files', 'remove')
+    const image = f.mime.startsWith('image/')
+    return {
+      open: [
+        {
+          label: 'Відкрити',
+          icon: ExternalLink,
+          run: () => openAttachment(f, 'files:open')
+        },
+        {
+          label: 'Показати в папці',
+          icon: FolderOpen,
+          run: () => revealAttachment(f.id, 'files:reveal')
+        },
+        image && {
+          label: 'Копіювати зображення',
+          icon: ImageIcon,
+          run: fileAction(
+            () => api.files.copyImage(f.path).then(() => toast.success('Зображення скопійовано')),
+            'Не вдалося скопіювати зображення',
+            'files:copy-image'
+          )
+        }
+      ],
+      danger: [
+        canDelete && {
+          label: 'Видалити файл',
+          icon: Trash2,
+          destructive: true,
+          confirm: {
+            title: `Видалити файл «${f.originalName}»?`,
+            description: 'Файл буде видалено з диска без можливості відновлення.',
+            confirmLabel: 'Видалити'
+          },
+          run: () => remove.mutate(f.id)
+        }
+      ]
+    }
+  }
+})

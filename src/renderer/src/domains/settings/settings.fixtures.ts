@@ -1,0 +1,209 @@
+import type { AiStatus } from '@shared/domain/ai'
+import type { TelegramStatus } from '@shared/domain/telegram'
+import type { AppInfo, BackupEntry, Settings, StorageUsage } from '@shared/domain/system'
+import { DAY, T0 } from '@/lib/storybook/sample-data'
+
+export const SETTINGS: Settings = {
+  userName: '',
+  theme: 'system',
+  launchAtLogin: false,
+  startHidden: true,
+  closeToTray: true,
+  quickAddShortcut: 'CommandOrControl+Shift+Space',
+  autoBackup: true,
+  backupKeep: 14,
+  backupFolderKeep: 10,
+  autoUpdate: true,
+  jobReminderTime: '19:00',
+  financeReminderTime: '10:00',
+  weeklyReviewDay: 0,
+  weeklyReviewTime: '18:00',
+  captureEnabled: true,
+  fetchLinkMeta: true,
+  autoRates: true,
+  capturePort: 47219,
+  hiddenNavHubs: [],
+  hiddenNavItems: [],
+  englishNewPerDay: 10,
+  englishReviewsPerDay: 50,
+  englishAccent: 'en-US',
+  englishAutoplay: false,
+  timerIdleMinutes: 10
+}
+
+export const INFO: AppInfo = {
+  version: '0.1.0-beta.73',
+  dataDir: 'C:\\Users\\Користувач\\AppData\\Roaming\\Vault',
+  filesDir: 'C:\\Users\\Користувач\\AppData\\Roaming\\Vault\\files',
+  backupsDir: 'C:\\Users\\Користувач\\AppData\\Roaming\\Vault\\backups',
+  platform: 'win32',
+  lastBackupAt: T0 - DAY,
+  dbSizeBytes: 18_400_000,
+  logFile: 'C:\\Users\\Користувач\\AppData\\Roaming\\Vault\\logs\\main.log'
+}
+
+export const BACKUPS: BackupEntry[] = [
+  {
+    fileName: 'vault-2026-11-24.db',
+    path: 'backups/vault-2026-11-24.db',
+    size: 18_200_000,
+    createdAt: T0 - DAY
+  },
+  {
+    fileName: 'vault-2026-11-23.db',
+    path: 'backups/vault-2026-11-23.db',
+    size: 18_100_000,
+    createdAt: T0 - 2 * DAY
+  }
+]
+
+export const USAGE: StorageUsage = {
+  computedAt: T0,
+  database: { bytes: 18_400_000 },
+  files: { bytes: 240_000_000, count: 312 },
+  backups: { bytes: 92_000_000, count: 5, prunable: { count: 2, bytes: 36_000_000 } },
+  logs: { bytes: 800_000, removableBytes: 500_000 },
+  cache: { bytes: 54_000_000 },
+  other: { bytes: 6_000_000 },
+  app: { bytes: 310_000_000, installDir: 'C:\\Users\\Користувач\\AppData\\Local\\Programs\\Vault' },
+  total: 720_000_000,
+  diskFree: 120_000_000_000
+}
+
+export const AI_STATUS: AiStatus = {
+  settings: {
+    enabled: true,
+    preset: 'gemini',
+    baseUrl: '',
+    model: '',
+    dailyLimit: 100,
+    price: null,
+    smartSearch: true
+  },
+  baseUrl: 'https://generativelanguage.googleapis.com',
+  model: 'gemini-2.5-flash',
+  local: false,
+  keyHint: '••••1a2b',
+  missing: null,
+  ready: true,
+  consented: true,
+  usage: { requests: 12, inputTokens: 8400, outputTokens: 2100, limit: 100 },
+  month: {
+    month: '2026-12',
+    requests: 85,
+    inputTokens: 12_400,
+    outputTokens: 3100,
+    estimated: 0,
+    cost: 0,
+    priced: 85,
+    unpriced: 0
+  },
+  previousMonth: null,
+  price: {
+    input: 0,
+    output: 0,
+    custom: null,
+    typical: {
+      input: 0,
+      output: 0,
+      note: 'безкоштовний рівень — $0; якщо ввімкнули оплату в сервісі, вкажіть ціну моделі'
+    },
+    free: false
+  }
+}
+
+/** Claude Haiku 5.5 at the typical price: a sum this month, a few requests estimated, last month under it. */
+export const AI_STATUS_PAID: AiStatus = {
+  ...AI_STATUS,
+  settings: { ...AI_STATUS.settings, preset: 'anthropic' },
+  baseUrl: 'https://api.anthropic.com',
+  model: 'claude-haiku-5-5',
+  month: {
+    month: '2026-12',
+    requests: 85,
+    inputTokens: 412_400,
+    outputTokens: 93_100,
+    estimated: 3,
+    cost: 0.0878,
+    priced: 85,
+    unpriced: 0
+  },
+  previousMonth: {
+    month: '2026-11',
+    requests: 240,
+    inputTokens: 1_320_000,
+    outputTokens: 301_000,
+    estimated: 0,
+    cost: 0.2825,
+    priced: 230,
+    unpriced: 10
+  },
+  price: {
+    input: 0.1,
+    output: 0.5,
+    custom: null,
+    typical: {
+      input: 0.1,
+      output: 0.5,
+      note: 'ціна Claude Haiku 5.5 за сторінкою Anthropic на 03.11.2026'
+    },
+    free: false
+  }
+}
+
+export const AI_STATUS_OFF: AiStatus = {
+  ...AI_STATUS,
+  settings: { ...AI_STATUS.settings, enabled: false },
+  keyHint: null,
+  missing: 'Додайте ключ',
+  ready: false
+}
+
+/** Settings → Telegram: no token yet. */
+export const TELEGRAM_NONE: TelegramStatus = {
+  available: true,
+  unavailable: null,
+  hasToken: false,
+  botUsername: null,
+  enabled: true,
+  paired: false,
+  pairing: null,
+  state: 'off',
+  error: null,
+  added: 0,
+  lastAddedAt: null
+}
+
+/** The token is saved, the chat is not paired yet (no code asked). */
+export const TELEGRAM_UNPAIRED: TelegramStatus = {
+  ...TELEGRAM_NONE,
+  hasToken: true,
+  botUsername: 'my_vault_bot',
+  state: 'running'
+}
+
+/** A code waiting for «/start КОД» (fixed time: in a story it shows as expired — the code view is TelegramPairingCode). */
+export const TELEGRAM_PAIRING: TelegramStatus = {
+  ...TELEGRAM_UNPAIRED,
+  pairing: { code: '482913', expiresAt: T0 + 9 * 60_000 }
+}
+
+export const TELEGRAM_CONNECTED: TelegramStatus = {
+  ...TELEGRAM_UNPAIRED,
+  paired: true,
+  added: 7,
+  lastAddedAt: T0 - DAY / 24
+}
+
+export const TELEGRAM_ERROR: TelegramStatus = {
+  ...TELEGRAM_CONNECTED,
+  state: 'error',
+  error:
+    'Цього бота вже опитує інша програма чи інша копія Vault, або для нього ввімкнено вебхук. Залиште бота лише тут — Vault повторить спробу сам.'
+}
+
+export const TELEGRAM_SANDBOX: TelegramStatus = {
+  ...TELEGRAM_NONE,
+  available: false,
+  unavailable: 'У «Тестовому режимі» бот не працює — вийдіть із нього, щоб підключити Telegram.'
+}
